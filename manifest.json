@@ -1,0 +1,22 @@
+{
+  "name": "Alarm App",
+  "short_name": "AlarmApp",
+  "description": "App de alarma inteligente para estudiantes",
+  "start_url": "/alarm-app/",
+  "display": "standalone",
+  "background_color": "#112117",
+  "theme_color": "#19E66B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
