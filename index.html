@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alarm App</title>
+  <style>
+    /* ===================== RESET & BASE ===================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #1a1a2e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* ===================== PHONE SHELL ===================== */
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: #112117;
+      border-radius: 48px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===================== STATUS BAR ===================== */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 28px 0;
+      flex-shrink: 0;
+    }
+    .status-time { color: #fff; font-size: 14px; font-weight: 600; }
+    .status-icons { display: flex; gap: 6px; align-items: center; }
+    .status-icons svg { color: #fff; }
+
+    /* ===================== SCREENS ===================== */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; }
+
+    /* ===================== BOTTOM NAV ===================== */
+    .bottom-nav {
+      background: #19E66B;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 14px 32px 20px;
+      flex-shrink: 0;
+    }
+    .bottom-nav button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000;
+      transition: opacity 0.15s;
+    }
+    .bottom-nav button:active { opacity: 0.6; }
+
+    /* ===================== SHARED BUTTON ===================== */
+    .btn-primary {
+      background: #19E66B;
+      color: #000;
+      border: none;
+      border-radius: 50px;
+      padding: 18px 0;
+      width: 100%;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .btn-primary:active { filter: brightness(0.88); transform: scale(0.98); }
+
+    /* ===================== SCREEN: BIENVENIDA ===================== */
+    #screen-welcome .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 28px 20px;
+      justify-content: space-between;
+    }
+    #screen-welcome h1 {
+      color: #fff;
+      font-size: 28px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .illustration {
+      width: 260px;
+      height: 240px;
+      flex-shrink: 0;
+    }
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+    }
+    .dot.active { background: #fff; }
+    #screen-welcome h2 {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.3;
+    }
+    #screen-welcome p {
+      color: rgba(255,255,255,0.75);
+      font-size: 16px;
+      font-weight: 400;
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    /* ===================== SCREEN: PERMISOS ===================== */
+    #screen-permissions .perm-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 24px 16px;
+      overflow-y: auto;
+    }
+    #screen-permissions h1 {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+    #screen-permissions .perm-subtitle {
+      color: rgba(255,255,255,0.8);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    .perm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+    .perm-item {
+      background: #19E66B;
+      border-radius: 50px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+      user-select: none;
+    }
+    .perm-item:active { filter: brightness(0.88); transform: scale(0.98); }
+    .perm-toggle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #000;
+      background: transparent;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .perm-item.checked .perm-toggle { background: #000; border-color: #000; }
+    .perm-toggle svg { opacity: 0; transition: opacity 0.2s; }
+    .perm-item.checked .perm-toggle svg { opacity: 1; }
+    .perm-text { flex: 1; }
+    .perm-text strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+    .perm-text span {
+      display: block;
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(0,0,0,0.7);
+      line-height: 1.3;
+    }
+    #screen-permissions .btn-primary { margin-top: 24px; flex-shrink: 0; }
+
+    /* ===================== SCREEN: CALENDARIO ===================== */
+    #screen-calendario .cal-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 24px 16px;
+      overflow-y: auto;
+    }
+    #screen-calendario h1 {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    .cal-accent-bar {
+      width: 4px;
+      background: #19E66B;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .cal-subtitle-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .cal-subtitle-row p {
+      color: rgba(255,255,255,0.85);
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.4;
+    }
+    .cal-label {
+      color: rgba(255,255,255,0.6);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .cal-options {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .cal-option {
+      background: #19E66B;
+      border-radius: 50px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+      user-select: none;
+    }
+    .cal-option:active { filter: brightness(0.88); transform: scale(0.98); }
+    .cal-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 3px solid #000;
+      background: transparent;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .cal-option.selected .cal-circle { background: #000; }
+    .cal-option-text strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 0.3px;
+    }
+    .cal-option-text span {
+      display: block;
+      font-size: 13px;
+      color: rgba(0,0,0,0.65);
+    }
+    .cal-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .btn-outline {
+      background: #19E66B;
+      color: #000;
+      border: none;
+      border-radius: 50px;
+      padding: 18px 0;
+      width: 100%;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .btn-outline:active { filter: brightness(0.88); transform: scale(0.98); }
+
+    /* ===================== SCREEN: PLAN DE MAÑANA ===================== */
+    #screen-plan .plan-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 24px 16px;
+      overflow-y: auto;
+      gap: 16px;
+    }
+    #screen-plan h1 {
+      color: #fff;
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 1px;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    .plan-tag {
+      background: #19E66B;
+      color: #000;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 12px 28px;
+      border-radius: 50px;
+      text-align: center;
+      width: 100%;
+    }
+    .plan-wake-label {
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .plan-time {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .plan-time-big {
+      color: #fff;
+      font-size: 72px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+    .plan-time-am {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .plan-goal-card {
+      background: #19E66B;
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      cursor: pointer;
+      user-select: none;
+    }
+    .plan-goal-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 3px solid #000;
+      background: transparent;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .plan-goal-card.checked .plan-goal-circle { background: #000; }
+    .plan-goal-info { flex: 1; }
+    .plan-goal-info .goal-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: rgba(0,0,0,0.6);
+      margin-bottom: 2px;
+    }
+    .plan-goal-info .goal-time {
+      font-size: 22px;
+      font-weight: 700;
+      color: #000;
+    }
+    .plan-goal-edit {
+      font-size: 13px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 0.5px;
+      text-decoration: underline;
+      text-transform: uppercase;
+    }
+    .plan-night-btn {
+      background: #19E66B;
+      color: #000;
+      border: none;
+      border-radius: 14px;
+      padding: 20px 24px;
+      width: 100%;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-align: center;
+      cursor: pointer;
+      line-height: 1.3;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    .plan-night-btn:active { filter: brightness(0.88); transform: scale(0.98); }
+    .plan-night-hint {
+      color: rgba(255,255,255,0.6);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .plan-alarm-btn {
+      background: #19E66B;
+      color: #000;
+      border: none;
+      border-radius: 50px;
+      padding: 18px 24px;
+      width: 100%;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+      margin-top: auto;
+    }
+    .plan-alarm-btn:active { filter: brightness(0.88); transform: scale(0.98); }
+
+    /* ===================== SCREEN: CREAR ALARMA ===================== */
+    #screen-alarm .alarm-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 24px 16px;
+      overflow-y: auto;
+      gap: 20px;
+    }
+    #screen-alarm h1 {
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .alarm-time-card {
+      background: #19E66B;
+      border-radius: 20px;
+      padding: 20px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .alarm-time-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(0,0,0,0.6);
+    }
+    .alarm-time-display {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .alarm-time-digits {
+      font-size: 64px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+    .alarm-time-suffix {
+      font-size: 20px;
+      font-weight: 700;
+      color: #000;
+    }
+    .alarm-section-label {
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: -8px;
+    }
+    .alarm-days {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .alarm-day {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #19E66B;
+      background: transparent;
+      color: #19E66B;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s;
+      user-select: none;
+    }
+    .alarm-day.active {
+      background: #19E66B;
+      color: #000;
+    }
+    .alarm-switches {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .alarm-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer;
+      user-select: none;
+    }
+    .alarm-switch-label {
+      color: #fff;
+      font-size: 15px;
+      font-weight: 400;
+    }
+    .switch-dot {
+      width: 48px;
+      height: 28px;
+      border-radius: 50px;
+      background: #1e3d2a;
+      position: relative;
+      transition: background 0.2s;
+      border: 2px solid rgba(255,255,255,0.15);
+    }
+    .switch-dot::after {
+      content: '';
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #19E66B;
+      transition: right 0.2s, background 0.2s;
+    }
+    .alarm-switch-row.off .switch-dot::after {
+      right: auto;
+      left: 4px;
+      background: rgba(255,255,255,0.3);
+    }
+    .alarm-switch-row.off .switch-dot {
+      background: rgba(255,255,255,0.06);
+    }
+    /* time editor */
+    .te-btn {
+      background: none; border: none; color: #000; font-size: 18px;
+      cursor: pointer; line-height: 1; padding: 2px 8px; font-weight: 700;
+      opacity: 0.6; transition: opacity 0.1s;
+    }
+    .te-btn:active { opacity: 1; }
+    .te-digit {
+      font-size: 52px; font-weight: 700; color: #000; line-height: 1;
+      letter-spacing: -1px; min-width: 64px; text-align: center;
+    }
+    .te-sep { font-size: 52px; font-weight: 700; color: #000; line-height: 1; }
+    .te-ampm {
+      background: rgba(0,0,0,0.15); border: none; border-radius: 8px;
+      padding: 8px 12px; font-size: 16px; font-weight: 700; color: #000;
+      cursor: pointer; align-self: center; transition: background 0.15s;
+    }
+    .te-ampm:active { background: rgba(0,0,0,0.3); }
+    .te-save {
+      background: #000; color: #19E66B; border: none; border-radius: 50px;
+      padding: 10px 40px; font-size: 14px; font-weight: 700; cursor: pointer;
+      letter-spacing: 1px; transition: opacity 0.15s;
+    }
+    .te-save:active { opacity: 0.7; }
+
+    /* ===================== SCREEN: PERSONALIZAR MENSAJE ===================== */
+    #screen-mensaje .msg-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 24px 16px;
+      gap: 20px;
+    }
+    #screen-mensaje .msg-title {
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    #screen-mensaje h2 {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .msg-textarea {
+      background: #19E66B;
+      border: none;
+      border-radius: 16px;
+      padding: 20px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #000;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      resize: none;
+      outline: none;
+      min-height: 64px;
+      max-height: 320px;
+      font-family: inherit;
+      line-height: 1.4;
+      overflow: hidden;
+      transition: min-height 0.2s;
+    }
+    .msg-hint {
+      color: rgba(255,255,255,0.5);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.4;
+      margin-top: -8px;
+    }
+
+    /* ===================== RESPONSIVE ===================== */
+    @media (max-height: 900px) {
+      .phone { transform: scale(0.9); transform-origin: center center; }
+    }
+    @media (max-height: 780px) {
+      .phone { transform: scale(0.78); transform-origin: center center; }
+    }
+    @media (max-width: 420px) {
+      body { background: #112117; align-items: flex-start; }
+      .phone {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span class="status-time">9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4.5" y="5" width="3" height="7" rx="1"/>
+        <rect x="9" y="2" width="3" height="10" rx="1"/>
+        <rect x="13.5" y="0" width="2.5" height="12" rx="1"/>
+      </svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+        <path d="M8 10a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+        <path d="M3.5 6.5a6.5 6.5 0 0 1 9 0l-1.5 1.5a4.5 4.5 0 0 0-6 0L3.5 6.5z"/>
+        <path d="M0.5 3.5a10.5 10.5 0 0 1 15 0l-1.5 1.5a8.5 8.5 0 0 0-12 0L0.5 3.5z"/>
+      </svg>
+      <svg width="22" height="12" viewBox="0 0 22 12" fill="currentColor">
+        <rect x="0" y="1" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="1.5" y="2.5" width="13" height="7" rx="1"/>
+        <rect x="19" y="4" width="2.5" height="4" rx="1"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN: BIENVENIDA (HOME) ===== -->
+  <div class="screen active" id="screen-welcome">
+    <div class="content">
+      <h1>Bienvenida</h1>
+      <svg class="illustration" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin:0 auto;">
+        <circle cx="72" cy="72" r="48" fill="#F5A623" opacity="0.9"/>
+        <g stroke="#F5A623" stroke-width="4" stroke-linecap="round" opacity="0.7">
+          <line x1="72" y1="12" x2="72" y2="4"/>
+          <line x1="106" y1="26" x2="112" y2="20"/>
+          <line x1="120" y1="60" x2="128" y2="60"/>
+          <line x1="106" y1="94" x2="112" y2="100"/>
+          <line x1="38" y1="26" x2="32" y2="20"/>
+          <line x1="24" y1="60" x2="16" y2="60"/>
+          <line x1="38" y1="94" x2="32" y2="100"/>
+        </g>
+        <circle cx="72" cy="60" r="30" fill="#FFD93D"/>
+        <ellipse cx="110" cy="178" rx="80" ry="14" fill="#1a5c2a" opacity="0.5"/>
+        <rect x="90" y="50" width="100" height="120" rx="10" fill="#fff"/>
+        <rect x="90" y="50" width="100" height="120" rx="10" stroke="#ddd" stroke-width="1"/>
+        <rect x="125" y="42" width="30" height="18" rx="6" fill="#aaa"/>
+        <rect x="130" y="46" width="20" height="10" rx="4" fill="#888"/>
+        <g fill="none">
+          <circle cx="107" cy="80" r="8" stroke="#19E66B" stroke-width="2.5"/>
+          <polyline points="103,80 106,83 112,76" stroke="#19E66B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="121" y="76" width="52" height="8" rx="4" fill="#e0e0e0"/>
+          <circle cx="107" cy="103" r="8" stroke="#19E66B" stroke-width="2.5"/>
+          <polyline points="103,103 106,106 112,99" stroke="#19E66B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="121" y="99" width="44" height="8" rx="4" fill="#e0e0e0"/>
+          <circle cx="107" cy="126" r="8" stroke="#19E66B" stroke-width="2.5"/>
+          <polyline points="103,126 106,129 112,122" stroke="#19E66B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="121" y="122" width="38" height="8" rx="4" fill="#e0e0e0"/>
+        </g>
+        <circle cx="160" cy="148" r="30" fill="#1e3a2f"/>
+        <circle cx="160" cy="148" r="26" fill="#112117" stroke="#19E66B" stroke-width="2"/>
+        <circle cx="160" cy="148" r="22" fill="#1e3a2f"/>
+        <line x1="160" y1="148" x2="160" y2="132" stroke="#19E66B" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="160" y1="148" x2="170" y2="155" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="145" cy="128" r="5" fill="#19E66B"/>
+        <circle cx="175" cy="128" r="5" fill="#19E66B"/>
+        <line x1="152" y1="174" x2="148" y2="180" stroke="#19E66B" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="168" y1="174" x2="172" y2="180" stroke="#19E66B" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="dots">
+        <div class="dot active"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;">
+        <h2>¡Mejora tus mañanas con rutina!</h2>
+        <p>Diseñado para estudiantes que buscan dominar su tiempo desde el primer minuto del día.</p>
+        <button class="btn-primary" style="width:100%;padding:20px 0;font-size:17px;" onclick="goTo('screen-permissions')">EMPEZAR</button>
+      </div>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: PERMISOS ===== -->
+  <div class="screen" id="screen-permissions">
+    <div class="perm-content">
+      <h1>PERMISOS</h1>
+      <p class="perm-subtitle">Configura los accesos necesarios para que tu alarma nunca falle</p>
+      <div class="perm-list">
+        <div class="perm-item" onclick="togglePerm(this)">
+          <div class="perm-toggle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="perm-text"><strong>NOTIFICACIONES</strong><span>Alarmas y recordatorios críticos</span></div>
+        </div>
+        <div class="perm-item" onclick="togglePerm(this)">
+          <div class="perm-toggle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="perm-text"><strong>CALENDARIO</strong><span>Sincronizar clases y examenes</span></div>
+        </div>
+        <div class="perm-item" onclick="togglePerm(this)">
+          <div class="perm-toggle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="perm-text"><strong>VIBRACIÓN Y SONIDO</strong><span>Asegura que logres despertar</span></div>
+        </div>
+        <div class="perm-item" onclick="togglePerm(this)">
+          <div class="perm-toggle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="perm-text"><strong>MODO NO MOLESTAR</strong><span>Alertas críticas e interrupciones</span></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="goTo('screen-calendario')">CONTINUAR</button>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: CONECTAR CALENDARIO ===== -->
+  <div class="screen" id="screen-calendario">
+    <div class="cal-content">
+      <h1>CONECTAR CALENDARIO</h1>
+
+      <div class="cal-subtitle-row">
+        <div class="cal-accent-bar" style="height:40px;"></div>
+        <p>Sincroniza tus horarios académicos</p>
+      </div>
+
+      <p class="cal-label">Sincronizar con:</p>
+
+      <div class="cal-options">
+        <div class="cal-option" onclick="selectCal(this)">
+          <div class="cal-circle"></div>
+          <div class="cal-option-text">
+            <strong>GOOGLE CALENDAR</strong>
+            <span>Personal y Academico</span>
+          </div>
+        </div>
+        <div class="cal-option" onclick="selectCal(this)">
+          <div class="cal-circle"></div>
+          <div class="cal-option-text">
+            <strong>OUTLOOK UNIANDES</strong>
+            <span>Correo Institucional</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cal-buttons">
+        <button class="btn-primary" onclick="goTo('screen-plan')">CONECTAR</button>
+        <button class="btn-outline" onclick="goTo('screen-plan')">OMITIR</button>
+      </div>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: PLAN DE MAÑANA ===== -->
+  <div class="screen" id="screen-plan">
+    <div class="plan-content">
+      <h1>Plan de<br>Mañana</h1>
+
+      <div class="plan-tag">MAÑANA CLASE 8 AM</div>
+
+      <p class="plan-wake-label">Para llegar a tiempo<br>despertar:</p>
+
+      <div class="plan-time">
+        <span class="plan-time-big">6:30</span>
+        <span class="plan-time-am">AM</span>
+      </div>
+
+      <div class="plan-goal-card" id="plan-goal-card">
+        <div class="plan-goal-circle" onclick="document.getElementById('plan-goal-card').classList.toggle('checked')"></div>
+
+        <!-- Vista normal -->
+        <div id="goal-display" class="plan-goal-info" style="flex:1;">
+          <div class="goal-label">Objetivo salir:</div>
+          <div class="goal-time" id="goal-time-show">7:20 AM</div>
+        </div>
+        <span class="plan-goal-edit" onclick="enterGoalEdit()" style="cursor:pointer;">Editar</span>
+
+        <!-- Editor inline -->
+        <div id="goal-editor" style="display:none;flex:1;flex-direction:column;align-items:center;gap:4px;">
+          <div style="display:flex;align-items:center;gap:10px;justify-content:center;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
+              <button class="te-btn" onclick="changeGoalHour(1)">▲</button>
+              <span class="te-digit" id="goal-te-hour">07</span>
+              <button class="te-btn" onclick="changeGoalHour(-1)">▼</button>
+            </div>
+            <span class="te-sep">:</span>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
+              <button class="te-btn" onclick="changeGoalMin(1)">▲</button>
+              <span class="te-digit" id="goal-te-min">20</span>
+              <button class="te-btn" onclick="changeGoalMin(-1)">▼</button>
+            </div>
+            <button class="te-ampm" id="goal-te-ampm" onclick="toggleGoalAmPm()">AM</button>
+          </div>
+          <button class="te-save" onclick="saveGoalTime()">OK</button>
+        </div>
+      </div>
+
+      <button class="plan-night-btn">ACTIVAR MODO NOCHE /<br>SUEÑO</button>
+      <p class="plan-night-hint">Esto silenciará notificaciones y<br>preparará tu alarma inteligente</p>
+
+      <button class="plan-alarm-btn" onclick="goTo('screen-alarm')">IR A CREACION DE ALARMA</button>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: CREAR ALARMA ===== -->
+  <div class="screen" id="screen-alarm">
+    <div class="alarm-content">
+      <h1>Crear Alarma</h1>
+
+      <div class="alarm-time-card" id="time-card">
+        <span class="alarm-time-label">Seleccionar hora</span>
+
+        <!-- Vista normal -->
+        <div class="alarm-time-display" id="time-display" onclick="enterTimeEdit()">
+          <span class="alarm-time-digits" id="time-show">06:30</span>
+          <span class="alarm-time-suffix" id="ampm-show">AM</span>
+        </div>
+
+        <!-- Editor inline (oculto por defecto) -->
+        <div id="time-editor" style="display:none; flex-direction:column; align-items:center; gap:6px; width:100%;">
+          <div style="display:flex; align-items:center; gap:12px; justify-content:center;">
+            <!-- Horas -->
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+              <button class="te-btn" onclick="changeHour(1)">▲</button>
+              <span class="te-digit" id="te-hour">06</span>
+              <button class="te-btn" onclick="changeHour(-1)">▼</button>
+            </div>
+            <span class="te-sep">:</span>
+            <!-- Minutos -->
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+              <button class="te-btn" onclick="changeMin(1)">▲</button>
+              <span class="te-digit" id="te-min">30</span>
+              <button class="te-btn" onclick="changeMin(-1)">▼</button>
+            </div>
+            <!-- AM/PM -->
+            <button class="te-ampm" id="te-ampm" onclick="toggleAmPm()">AM</button>
+          </div>
+          <button class="te-save" onclick="saveTime()">OK</button>
+        </div>
+      </div>
+
+      <p class="alarm-section-label">Repetir</p>
+
+      <div class="alarm-days">
+        <div class="alarm-day active" onclick="this.classList.toggle('active')">L</div>
+        <div class="alarm-day active" onclick="this.classList.toggle('active')">M</div>
+        <div class="alarm-day active" onclick="this.classList.toggle('active')">M</div>
+        <div class="alarm-day active" onclick="this.classList.toggle('active')">J</div>
+        <div class="alarm-day active" onclick="this.classList.toggle('active')">V</div>
+        <div class="alarm-day" onclick="this.classList.toggle('active')">S</div>
+        <div class="alarm-day" onclick="this.classList.toggle('active')">D</div>
+      </div>
+
+      <div class="alarm-switches">
+        <div class="alarm-switch-row" onclick="this.classList.toggle('off')">
+          <span class="alarm-switch-label">Clase temprano</span>
+          <div class="switch-dot"></div>
+        </div>
+        <div class="alarm-switch-row" onclick="this.classList.toggle('off')">
+          <span class="alarm-switch-label">Vibración</span>
+          <div class="switch-dot"></div>
+        </div>
+        <div class="alarm-switch-row" onclick="this.classList.toggle('off')">
+          <span class="alarm-switch-label">Sonido</span>
+          <div class="switch-dot"></div>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="margin-top:auto;" onclick="goTo('screen-mensaje')">GUARDAR ALARMA</button>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: PERSONALIZAR MENSAJE ===== -->
+  <div class="screen" id="screen-mensaje">
+    <div class="msg-content">
+      <p class="msg-title">Personalizar Mensaje</p>
+
+      <h2>Establece un mensaje<br>para despertar</h2>
+
+      <textarea class="msg-textarea" id="msg-input" placeholder="Escribe tu mensaje..." oninput="autoResize(this)">HOY PUEDES CON TODO</textarea>
+
+      <p class="msg-hint">Este mensaje aparecerá cuando suene la alarma</p>
+
+      <button class="btn-primary" style="margin-top:auto;" onclick="goTo('screen-musica')">GUARDAR MENSAJE</button>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: ESCOGE MUSICA ===== -->
+  <div class="screen" id="screen-musica">
+    <div style="flex:1;display:flex;flex-direction:column;padding:28px 24px 24px;gap:0;overflow-y:auto;">
+
+      <p style="color:#fff;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;text-align:center;margin-bottom:20px;">Escoge Musica</p>
+
+      <h2 style="color:#fff;font-size:22px;font-weight:700;line-height:1.3;margin-bottom:32px;">Escoge tu música para<br>la alarma</h2>
+
+      <div style="display:flex;flex-direction:column;gap:20px;flex:1;">
+
+        <div class="perm-item" onclick="selectMusic(this)" style="border-radius:50px;padding:24px 24px;flex:1;max-height:120px;">
+          <div class="perm-toggle" style="width:52px;height:52px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="perm-text">
+            <strong style="font-size:18px;">Spotify</strong>
+          </div>
+        </div>
+
+        <div class="perm-item" onclick="selectMusic(this)" style="border-radius:50px;padding:24px 24px;flex:1;max-height:120px;">
+          <div class="perm-toggle" style="width:52px;height:52px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="perm-text">
+            <strong style="font-size:18px;">Canciones de mis<br>archivos</strong>
+          </div>
+        </div>
+
+        <button class="btn-primary" style="margin-top:auto;" onclick="goTo('screen-alarma-ring')">CONFIRMAR</button>
+      </div>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== SCREEN: ALARMA SONANDO ===== -->
+  <div class="screen" id="screen-alarma-ring">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;gap:32px;">
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <p style="color:rgba(255,255,255,0.7);font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">Alarma</p>
+        <span style="color:#fff;font-size:90px;font-weight:700;letter-spacing:-4px;line-height:1;">06:30</span>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;width:100%;">
+        <button onclick="goTo('screen-ruta')" style="background:#19E66B;color:#000;border:none;border-radius:14px;padding:22px 0;width:100%;font-size:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:filter 0.15s,transform 0.1s;">DETENER</button>
+
+        <button id="btn-posponer" onclick="posponer()" style="background:#19E66B;color:#000;border:none;border-radius:14px;padding:22px 0;width:100%;font-size:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:filter 0.15s,transform 0.1s;">POSPONER</button>
+      </div>
+
+      <p id="posponer-label" style="color:rgba(255,255,255,0.6);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">POSPONER RESTANTES: 3</p>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== RUTA MÁS RÁPIDA ===== -->
+  <div class="screen" id="screen-ruta">
+    <div style="flex:1;display:flex;flex-direction:column;padding:32px 24px 24px;gap:28px;overflow:hidden;">
+
+      <!-- Título -->
+      <div style="text-align:center;">
+        <h1 style="color:#fff;font-size:20px;font-weight:800;letter-spacing:2px;text-transform:uppercase;">RUTA MÁS RÁPIDA</h1>
+      </div>
+
+      <!-- Subtítulo -->
+      <p style="color:#fff;font-size:26px;font-weight:700;line-height:1.25;">¿Cómo quieres ir a la universidad hoy?</p>
+
+      <!-- Tarjetas -->
+      <div style="display:flex;flex-direction:column;gap:16px;flex:1;">
+
+        <!-- Transmilenio -->
+        <div class="ruta-option" onclick="selectRuta(this)" style="display:flex;align-items:center;gap:16px;background:#19E66B;border-radius:18px;padding:20px 20px;cursor:pointer;transition:filter 0.15s;">
+          <div class="ruta-icon" style="width:54px;height:54px;background:#fff;border-radius:12px;flex-shrink:0;"></div>
+          <div>
+            <p style="color:#000;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:0.7;">TRANSMILENIO RUTA J74</p>
+            <p style="color:#000;font-size:22px;font-weight:800;margin-top:2px;">35 min aprox</p>
+          </div>
+        </div>
+
+        <!-- Caminar -->
+        <div class="ruta-option" onclick="selectRuta(this)" style="display:flex;align-items:center;gap:16px;background:#19E66B;border-radius:18px;padding:20px 20px;cursor:pointer;transition:filter 0.15s;">
+          <div class="ruta-icon" style="width:54px;height:54px;background:#fff;border-radius:12px;flex-shrink:0;"></div>
+          <div>
+            <p style="color:#000;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:0.7;">CAMINAR</p>
+            <p style="color:#000;font-size:22px;font-weight:800;margin-top:2px;">48 min aprox</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Botón -->
+      <button onclick="goTo('screen-rutina')" style="background:#19E66B;color:#000;border:none;border-radius:16px;padding:20px 0;width:100%;font-size:16px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;flex-shrink:0;">ELEGIR RUTA</button>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== RUTINA ===== -->
+  <div class="screen" id="screen-rutina">
+    <div style="flex:1;display:flex;flex-direction:column;padding:32px 24px 20px;gap:24px;overflow:hidden;">
+
+      <!-- Título -->
+      <h1 style="color:#fff;font-size:20px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;text-align:center;">RUTINA</h1>
+
+      <!-- Progreso -->
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:#fff;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">PROGRESO DIARIO</span>
+          <span id="rutina-counter" style="color:#fff;font-size:22px;font-weight:800;">0/4</span>
+        </div>
+        <div style="background:rgba(255,255,255,0.2);border-radius:99px;height:8px;overflow:hidden;">
+          <div id="rutina-bar" style="background:#fff;height:100%;width:0%;border-radius:99px;transition:width 0.3s;"></div>
+        </div>
+      </div>
+
+      <!-- Lista de tareas -->
+      <div id="rutina-list" style="display:flex;flex-direction:column;flex:1;">
+
+        <div class="rutina-item" onclick="toggleRutina(this)" style="display:flex;align-items:center;gap:16px;padding:18px 0;cursor:pointer;border-bottom:1.5px dashed rgba(255,255,255,0.2);">
+          <div class="rutina-circle" style="width:40px;height:40px;border-radius:50%;border:2.5px solid #19E66B;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"></div>
+          <span class="rutina-label" style="color:#fff;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;flex:1;">TOMAR AGUA</span>
+          <button class="rutina-del" onclick="event.stopPropagation();deleteRutinaItem(this)" style="display:none;background:none;border:none;color:#ff5555;font-size:22px;cursor:pointer;padding:0 4px;line-height:1;">✕</button>
+        </div>
+
+        <div class="rutina-item" onclick="toggleRutina(this)" style="display:flex;align-items:center;gap:16px;padding:18px 0;cursor:pointer;border-bottom:1.5px dashed rgba(255,255,255,0.2);">
+          <div class="rutina-circle" style="width:40px;height:40px;border-radius:50%;border:2.5px solid #19E66B;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"></div>
+          <span class="rutina-label" style="color:#fff;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;flex:1;">DUCHA</span>
+          <button class="rutina-del" onclick="event.stopPropagation();deleteRutinaItem(this)" style="display:none;background:none;border:none;color:#ff5555;font-size:22px;cursor:pointer;padding:0 4px;line-height:1;">✕</button>
+        </div>
+
+        <div class="rutina-item" onclick="toggleRutina(this)" style="display:flex;align-items:center;gap:16px;padding:18px 0;cursor:pointer;border-bottom:1.5px dashed rgba(255,255,255,0.2);">
+          <div class="rutina-circle" style="width:40px;height:40px;border-radius:50%;border:2.5px solid #19E66B;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"></div>
+          <span class="rutina-label" style="color:#fff;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;flex:1;">DESAYUNO</span>
+          <button class="rutina-del" onclick="event.stopPropagation();deleteRutinaItem(this)" style="display:none;background:none;border:none;color:#ff5555;font-size:22px;cursor:pointer;padding:0 4px;line-height:1;">✕</button>
+        </div>
+
+        <div class="rutina-item" onclick="toggleRutina(this)" style="display:flex;align-items:center;gap:16px;padding:18px 0;cursor:pointer;">
+          <div class="rutina-circle" style="width:40px;height:40px;border-radius:50%;border:2.5px solid #19E66B;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"></div>
+          <span class="rutina-label" style="color:#fff;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;flex:1;">MALETAS</span>
+          <button class="rutina-del" onclick="event.stopPropagation();deleteRutinaItem(this)" style="display:none;background:none;border:none;color:#ff5555;font-size:22px;cursor:pointer;padding:0 4px;line-height:1;">✕</button>
+        </div>
+
+        <!-- Fila para añadir item (solo visible en modo edición) -->
+        <div id="rutina-add-row" style="display:none;align-items:center;gap:12px;padding:14px 0;border-top:1.5px dashed rgba(255,255,255,0.2);margin-top:4px;">
+          <input id="rutina-new-input" type="text" placeholder="Nueva tarea..." onclick="event.stopPropagation()"
+            style="flex:1;background:rgba(255,255,255,0.08);border:2px solid #19E66B;border-radius:10px;padding:10px 14px;color:#fff;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;outline:none;" />
+          <button onclick="event.stopPropagation();addRutinaItem()" style="background:#19E66B;color:#000;border:none;border-radius:10px;padding:10px 16px;font-size:20px;font-weight:800;cursor:pointer;line-height:1;">+</button>
+        </div>
+
+      </div>
+
+      <!-- Botones -->
+      <div style="display:flex;flex-direction:column;gap:12px;flex-shrink:0;">
+        <button id="btn-editar-rutina" onclick="toggleEditRutina()" style="background:#19E66B;color:#000;border:3px solid #19E66B;border-radius:14px;padding:18px 0;width:100%;font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;">EDITAR RUTINA</button>
+        <button onclick="goTo('screen-resumen')" style="background:transparent;color:#19E66B;border:3px solid #19E66B;border-radius:14px;padding:18px 0;width:100%;font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;">IR A RESUMEN DEL DIA</button>
+      </div>
+
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== RESUMEN DEL DIA ===== -->
+  <div class="screen" id="screen-resumen">
+    <div style="flex:1;display:flex;flex-direction:column;padding:40px 28px 24px;gap:0;overflow:hidden;">
+
+      <h1 style="color:#fff;font-size:20px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;text-align:center;margin-bottom:40px;">RESUMEN DEL DIA</h1>
+
+      <div style="display:flex;flex-direction:column;gap:0;flex:1;">
+
+        <div style="padding:20px 0 18px;">
+          <p style="color:#fff;font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:8px;">TE LEVANTASTE</p>
+          <p style="color:#fff;font-size:32px;font-weight:800;">6:35 AM</p>
+        </div>
+        <div style="height:2px;background:#19E66B;border-radius:2px;"></div>
+
+        <div style="padding:20px 0 18px;">
+          <p style="color:#fff;font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:8px;">POSPUSISTE</p>
+          <p style="color:#fff;font-size:32px;font-weight:800;">1 VEZ</p>
+        </div>
+        <div style="height:2px;background:#19E66B;border-radius:2px;"></div>
+
+        <div style="padding:20px 0 18px;">
+          <p style="color:#fff;font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:8px;">SALISTE</p>
+          <p style="color:#fff;font-size:32px;font-weight:800;">7:25 AM</p>
+        </div>
+        <div style="height:2px;background:#19E66B;border-radius:2px;"></div>
+
+      </div>
+
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+  <!-- ===== PLACEHOLDER para próximas pantallas ===== -->
+  <div class="screen" id="screen-placeholder">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:16px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#19E66B" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>
+      <p style="color:#fff;font-size:18px;font-weight:600;text-align:center;">Próxima pantalla</p>
+      <p style="color:rgba(255,255,255,0.5);font-size:14px;text-align:center;">A desarrollar</p>
+    </div>
+    <nav class="bottom-nav">
+      <button onclick="goBack()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <button onclick="goTo('screen-welcome')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
+      <button onclick="goTo('screen-permissions')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </nav>
+  </div>
+
+</div>
+
+<script>
+  const history = ['screen-welcome'];
+
+  function goTo(screenId) {
+    const current = document.querySelector('.screen.active');
+    const next = document.getElementById(screenId);
+    if (!next || current === next) return;
+    current.classList.remove('active');
+    next.classList.add('active');
+    history.push(screenId);
+  }
+
+  function goBack() {
+    if (history.length <= 1) return;
+    history.pop();
+    const prev = history[history.length - 1];
+    document.querySelector('.screen.active').classList.remove('active');
+    document.getElementById(prev).classList.add('active');
+  }
+
+  function togglePerm(el) {
+    el.classList.toggle('checked');
+  }
+
+  // ---- TIME EDITOR ----
+  let teHour = 6, teMin = 30, teAmpm = 'AM';
+
+  let goalHour = 7, goalMin = 20, goalAmpm = 'AM';
+
+  function enterGoalEdit() {
+    document.getElementById('goal-display').style.display = 'none';
+    document.getElementById('goal-editor').style.display = 'flex';
+    document.getElementById('goal-te-hour').textContent = String(goalHour).padStart(2,'0');
+    document.getElementById('goal-te-min').textContent  = String(goalMin).padStart(2,'0');
+    document.getElementById('goal-te-ampm').textContent = goalAmpm;
+  }
+
+  function changeGoalHour(d) {
+    goalHour = ((goalHour - 1 + d + 12) % 12) + 1;
+    document.getElementById('goal-te-hour').textContent = String(goalHour).padStart(2,'0');
+  }
+
+  function changeGoalMin(d) {
+    goalMin = (goalMin + d + 60) % 60;
+    document.getElementById('goal-te-min').textContent = String(goalMin).padStart(2,'0');
+  }
+
+  function toggleGoalAmPm() {
+    goalAmpm = goalAmpm === 'AM' ? 'PM' : 'AM';
+    document.getElementById('goal-te-ampm').textContent = goalAmpm;
+  }
+
+  function saveGoalTime() {
+    document.getElementById('goal-time-show').textContent = goalHour + ':' + String(goalMin).padStart(2,'0') + ' ' + goalAmpm;
+    document.getElementById('goal-editor').style.display = 'none';
+    document.getElementById('goal-display').style.display = '';
+  }
+
+  function enterTimeEdit() {
+    document.getElementById('time-display').style.display = 'none';
+    const ed = document.getElementById('time-editor');
+    ed.style.display = 'flex';
+    document.getElementById('te-hour').textContent = String(teHour).padStart(2,'0');
+    document.getElementById('te-min').textContent  = String(teMin).padStart(2,'0');
+    document.getElementById('te-ampm').textContent = teAmpm;
+  }
+
+  function changeHour(d) {
+    teHour = ((teHour - 1 + d + 12) % 12) + 1;
+    document.getElementById('te-hour').textContent = String(teHour).padStart(2,'0');
+  }
+
+  function changeMin(d) {
+    teMin = (teMin + d + 60) % 60;
+    document.getElementById('te-min').textContent = String(teMin).padStart(2,'0');
+  }
+
+  function toggleAmPm() {
+    teAmpm = teAmpm === 'AM' ? 'PM' : 'AM';
+    document.getElementById('te-ampm').textContent = teAmpm;
+  }
+
+  function saveTime() {
+    const h = String(teHour).padStart(2,'0');
+    const m = String(teMin).padStart(2,'0');
+    document.getElementById('time-show').textContent = h + ':' + m;
+    document.getElementById('ampm-show').textContent = teAmpm;
+    document.getElementById('time-editor').style.display = 'none';
+    document.getElementById('time-display').style.display = 'flex';
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+  // Inicializar tamaño al cargar
+  window.addEventListener('load', () => {
+    const ta = document.getElementById('msg-input');
+    if (ta) autoResize(ta);
+  });
+
+  // ---- POSPONER ----
+  let posponerLeft = 3;
+
+  function posponer() {
+    if (posponerLeft <= 0) return;
+    posponerLeft--;
+    document.getElementById('posponer-label').textContent = 'POSPONER RESTANTES: ' + posponerLeft;
+    if (posponerLeft === 0) {
+      const btn = document.getElementById('btn-posponer');
+      btn.style.opacity = '0.4';
+      btn.style.cursor = 'not-allowed';
+    }
+  }
+
+  function selectMusic(el) {
+    el.classList.toggle('checked');
+  }
+
+  function selectCal(el) {
+    // solo uno seleccionado a la vez
+    el.closest('.cal-options').querySelectorAll('.cal-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  let rutinaEditMode = false;
+
+  function toggleEditRutina() {
+    rutinaEditMode = !rutinaEditMode;
+    const btn = document.getElementById('btn-editar-rutina');
+    const addRow = document.getElementById('rutina-add-row');
+    const items = document.querySelectorAll('#rutina-list .rutina-item');
+
+    if (rutinaEditMode) {
+      btn.textContent = 'GUARDAR RUTINA';
+      addRow.style.display = 'flex';
+      items.forEach(item => {
+        // deshabilitar toggle check en modo edición
+        item.onclick = null;
+        const label = item.querySelector('.rutina-label');
+        const del = item.querySelector('.rutina-del');
+        // convertir label a input
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = label.textContent;
+        input.onclick = e => e.stopPropagation();
+        input.style.cssText = 'flex:1;background:rgba(255,255,255,0.08);border:2px solid #19E66B;border-radius:10px;padding:8px 12px;color:#fff;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;outline:none;';
+        label.replaceWith(input);
+        del.style.display = 'block';
+      });
+    } else {
+      btn.textContent = 'EDITAR RUTINA';
+      addRow.style.display = 'none';
+      document.getElementById('rutina-new-input').value = '';
+      items.forEach(item => {
+        const input = item.querySelector('input[type=text]');
+        const del = item.querySelector('.rutina-del');
+        if (input) {
+          const label = document.createElement('span');
+          label.className = 'rutina-label';
+          label.style.cssText = 'color:#fff;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;flex:1;';
+          label.textContent = input.value || 'TAREA';
+          input.replaceWith(label);
+        }
+        del.style.display = 'none';
+        item.onclick = function() { toggleRutina(this); };
+      });
+      updateRutinaProgress();
+    }
+  }
+
+  function addRutinaItem() {
+    const input = document.getElementById('rutina-new-input');
+    const text = input.value.trim();
+    if (!text) return;
+    const list = document.getElementById('rutina-list');
+    const addRow = document.getElementById('rutina-add-row');
+    const newItem = document.createElement('div');
+    newItem.className = 'rutina-item';
+    newItem.style.cssText = 'display:flex;align-items:center;gap:16px;padding:18px 0;border-top:1.5px dashed rgba(255,255,255,0.2);';
+    newItem.innerHTML = `
+      <div class="rutina-circle" style="width:40px;height:40px;border-radius:50%;border:2.5px solid #19E66B;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"></div>
+      <input type="text" value="${text.toUpperCase()}" onclick="event.stopPropagation()" style="flex:1;background:rgba(255,255,255,0.08);border:2px solid #19E66B;border-radius:10px;padding:8px 12px;color:#fff;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;outline:none;" />
+      <button class="rutina-del" onclick="event.stopPropagation();deleteRutinaItem(this)" style="background:none;border:none;color:#ff5555;font-size:22px;cursor:pointer;padding:0 4px;line-height:1;">✕</button>
+    `;
+    list.insertBefore(newItem, addRow);
+    input.value = '';
+    input.focus();
+  }
+
+  function deleteRutinaItem(btn) {
+    btn.closest('.rutina-item').remove();
+  }
+
+  function updateRutinaProgress() {
+    const total = document.querySelectorAll('#rutina-list .rutina-item').length;
+    const done = document.querySelectorAll('#rutina-list .rutina-item.done').length;
+    const counter = document.getElementById('rutina-counter');
+    const bar = document.getElementById('rutina-bar');
+    if (counter) counter.textContent = done + '/' + total;
+    if (bar) bar.style.width = total ? (done / total * 100) + '%' : '0%';
+  }
+
+  function toggleRutina(el) {
+    const circle = el.querySelector('.rutina-circle');
+    const isDone = el.classList.toggle('done');
+    if (isDone) {
+      circle.style.background = '#19E66B';
+      circle.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    } else {
+      circle.style.background = 'transparent';
+      circle.innerHTML = '';
+    }
+    updateRutinaProgress();
+  }
+
+  function selectRuta(el) {
+    const wasSelected = el.classList.contains('selected');
+    document.querySelectorAll('#screen-ruta .ruta-option').forEach(o => {
+      o.classList.remove('selected');
+      o.style.outline = 'none';
+      const icon = o.querySelector('.ruta-icon');
+      if (icon) icon.style.background = '#fff';
+    });
+    if (!wasSelected) {
+      el.classList.add('selected');
+      el.style.outline = '3px solid #000';
+      const icon = el.querySelector('.ruta-icon');
+      if (icon) icon.style.background = '#000';
+    }
+  }
+</script>
+
+</body>
+</html>
